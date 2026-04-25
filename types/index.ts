@@ -43,7 +43,42 @@ export interface TaskCompletion {
   created_at: string
 }
 
-export type AchievementCondition = 'xp_reached' | 'tasks_completed' | 'streak_days' | 'level_reached'
+export type AchievementCondition =
+  | 'xp_reached'
+  | 'tasks_completed'
+  | 'streak_days'
+  | 'level_reached'
+  | 'habit_week_perfect'
+  | 'habit_streak'
+
+export interface Habit {
+  id: string
+  user_id: string
+  title: string
+  description?: string
+  color: string
+  icon: string
+  xp_reward: number
+  sort_order: number
+  is_active: boolean
+  skip_on_office_day: boolean   // if true, waived automatically on office days
+  created_at: string
+}
+
+export interface HabitCompletion {
+  id: string
+  habit_id: string
+  user_id: string
+  completed_on: string   // 'YYYY-MM-DD'
+  created_at: string
+}
+
+export interface OfficeDay {
+  id: string
+  user_id: string
+  date: string           // 'YYYY-MM-DD'
+  created_at: string
+}
 
 export interface Achievement {
   id: string

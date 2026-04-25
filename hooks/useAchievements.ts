@@ -25,46 +25,61 @@ export function useAchievements() {
 
   useEffect(() => {
     fetchAchievements()
-
     const channel = supabase
       .channel('achievements_changes')
-      .on(
-        'postgres_changes',
+      .on('postgres_changes',
         { event: '*', schema: 'public', table: 'achievements', filter: `user_id=eq.${USER_ID}` },
-        () => fetchAchievements()
-      )
+        () => fetchAchievements())
       .subscribe()
-
     return () => { supabase.removeChannel(channel) }
   }, [fetchAchievements])
 
-  // Keep achievements in a ref so checkAchievements always sees the latest list
-  // without needing it in its dependency array (which would cause infinite loops)
   const achievementsRef = useRef(achievements)
   useEffect(() => { achievementsRef.current = achievements }, [achievements])
 
   /**
-   * Check achievements against current stats and total tasks completed.
-   * Returns list of newly unlocked achievements.
+   * Check all achievement conditions. Call after any stat-changing action.
+   * Extra optional context: habitStreaks (map of habitId -> streak length),
+   * perfectWeeks (number of perfect weeks completed).
    */
   const checkAchievements = useCallback(async (
-    stats: UserStats
+    stats: UserStats,
+    context?: {
+      habitStreaks?: Map<string, number>
+      perfectWeeksCount?: number
+    }
   ): Promise<Achievement[]> => {
     const locked = achievementsRef.current.filter(a => !a.unlocked)
+    if (locked.length === 0) return []
+
     const newlyUnlocked: Achievement[] = []
-    const [{ count: completedOneOffTasks }, { count: completedDailyTasks }] = await Promise.all([
-      supabase
-        .from('tasks')
-        .select('*', { count: 'exact', head: true })
-        .eq('user_id', USER_ID)
-        .eq('recurrence_type', 'none')
-        .eq('status', 'done'),
-      supabase
-        .from('task_completions')
-        .select('*', { count: 'exact', head: true })
-        .eq('user_id', USER_ID),
-    ])
-    const totalTasksCompleted = (completedOneOffTasks ?? 0) + (completedDailyTasks ?? 0)
+
+    // Fetch task completion counts only if needed
+    const needsTaskCount = locked.some(a =>
+      a.condition_type === 'tasks_completed'
+    )
+
+    let totalTasksCompleted = 0
+    if (needsTaskCount) {
+      const [{ count: oneOff }, { count: recurring }] = await Promise.all([
+        supabase
+          .from('tasks')
+          .select('*', { count: 'exact', head: true })
+          .eq('user_id', USER_ID)
+          .eq('recurrence_type', 'none')
+          .eq('status', 'done'),
+        supabase
+          .from('task_completions')
+          .select('*', { count: 'exact', head: true })
+          .eq('user_id', USER_ID),
+      ])
+      totalTasksCompleted = (oneOff ?? 0) + (recurring ?? 0)
+    }
+
+    // Max habit streak across all habits (if context provided)
+    const maxHabitStreak = context?.habitStreaks
+      ? Math.max(0, ...context.habitStreaks.values())
+      : 0
 
     for (const achievement of locked) {
       let conditionMet = false
@@ -82,13 +97,19 @@ export function useAchievements() {
         case 'level_reached':
           conditionMet = stats.level >= achievement.condition_value
           break
+        case 'habit_streak':
+          // condition_value = N days — any single habit must have streak >= N
+          conditionMet = maxHabitStreak >= achievement.condition_value
+          break
+        case 'habit_week_perfect':
+          // condition_value = number of perfect weeks needed (usually 1)
+          conditionMet = (context?.perfectWeeksCount ?? 0) >= achievement.condition_value
+          break
       }
 
       if (conditionMet) {
         const now = new Date().toISOString()
-        const updated = { ...achievement, unlocked: true, unlocked_at: now }
-        newlyUnlocked.push(updated)
-
+        newlyUnlocked.push({ ...achievement, unlocked: true, unlocked_at: now })
         await supabase
           .from('achievements')
           .update({ unlocked: true, unlocked_at: now })
@@ -103,7 +124,7 @@ export function useAchievements() {
     }
 
     return newlyUnlocked
-  }, []) // stable — reads from ref, writes via setAchievements
+  }, [])
 
   const unlockedCount = achievements.filter(a => a.unlocked).length
 

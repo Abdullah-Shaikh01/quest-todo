@@ -39,7 +39,9 @@ npm install
 
 1. In your Supabase dashboard, go to **SQL Editor**
 2. Click **New query**
-3. Copy-paste the entire contents of [`supabase/schema.sql`](./supabase/schema.sql)
+3. Run these two SQL files in order in your Supabase SQL Editor:
+  1. `supabase/schema.sql` — core tables (tasks, user_stats, achievements, rewards)
+  2. `supabase/habits-schema.sql` — habits & weekly schedule extension (optional, but adds nice habit-tracking features)
 4. Click **Run**
 
 This creates all tables, seeds default achievements and rewards, and enables Realtime.
