@@ -78,7 +78,7 @@ export function useAchievements() {
 
     // Max habit streak across all habits (if context provided)
     const maxHabitStreak = context?.habitStreaks
-      ? Math.max(0, ...context.habitStreaks.values())
+      ? Math.max(0, ...Array.from(context.habitStreaks.values()))
       : 0
 
     for (const achievement of locked) {
