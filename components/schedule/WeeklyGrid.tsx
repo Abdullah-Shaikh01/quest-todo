@@ -65,11 +65,14 @@ export function WeeklyGrid({
 
   return (
     <div className="rounded-2xl border border-bg-border bg-bg-card overflow-visible">
+      {/* Horizontal scroll wrapper — prevents squishing on mobile */}
+      <div className="overflow-x-auto">
+        <div style={{ minWidth: '640px' }}>
 
       {/* ── Header row ── */}
       <div
         className="grid border-b border-bg-border bg-bg-surface rounded-t-2xl"
-        style={{ gridTemplateColumns: '1fr repeat(7, 48px) 52px' }}
+        style={{ gridTemplateColumns: '160px repeat(7, 1fr) 56px' }}
       >
         <div className="px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">
           Habit
@@ -137,12 +140,12 @@ export function WeeklyGrid({
       </div>
 
       {/* Legend hint */}
-      <div className="px-4 py-2 border-b border-bg-border bg-bg-surface/50 flex items-center gap-4 text-[10px] text-slate-600">
+      <div className="px-3 py-1.5 border-b border-bg-border bg-bg-surface/50 flex items-center gap-3 text-[10px] text-slate-600 flex-wrap">
         <span className="flex items-center gap-1">
-          <span className="text-amber-400">🏢</span> Click 🏢 to mark/unmark office day (max 2/week)
+          <span className="text-amber-400">🏢</span> Tap to mark office day (max 2/week)
         </span>
         <span className="flex items-center gap-1">
-          <span className="w-3 h-3 rounded-sm bg-amber-400/20 border border-amber-400/30 inline-block" /> = waived habit
+          <span className="w-3 h-3 rounded-sm bg-amber-400/20 border border-amber-400/30 inline-block" /> waived
         </span>
       </div>
 
@@ -159,7 +162,7 @@ export function WeeklyGrid({
             <div
               key={habit.id}
               className="grid hover:bg-bg-elevated/40 transition-colors group"
-              style={{ gridTemplateColumns: '1fr repeat(7, 48px) 52px' }}
+              style={{ gridTemplateColumns: '160px repeat(7, 1fr) 56px' }}
             >
               {/* ── Habit info cell ── */}
               <div className="flex items-center gap-2.5 px-4 py-3 min-w-0 relative">
@@ -204,8 +207,8 @@ export function WeeklyGrid({
                     {habit.skip_on_office_day && (
                       <span className="text-[9px] text-amber-400/60">🏢 waiver on</span>
                     )}
-                    {/* Weekly mini progress bar */}
-                    <div className="flex items-center gap-1">
+                    {/* Weekly mini progress bar — hidden on small screens */}
+                    <div className="hidden sm:flex items-center gap-1">
                       <div className="w-14 h-1.5 bg-bg-elevated rounded-full overflow-hidden">
                         <div
                           className="h-full rounded-full transition-all duration-300"
@@ -216,6 +219,8 @@ export function WeeklyGrid({
                         {weekCount}/{effectiveDays}
                       </span>
                     </div>
+                    {/* Compact count on mobile */}
+                    <span className="sm:hidden text-[10px] text-slate-600 font-mono">{weekCount}/{effectiveDays}</span>
                   </div>
                 </div>
 
@@ -321,6 +326,9 @@ export function WeeklyGrid({
           )
         })}
       </div>
+
+        </div>{/* end min-width wrapper */}
+      </div>{/* end overflow-x-auto */}
     </div>
   )
 }
